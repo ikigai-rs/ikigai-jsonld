@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- The module moved to ikigai-core 0.5.7, which enables clean reuse by default.
+
 ## 0.5.3
 
 - Add an opt-in offline loader with SHA-256-pinned VC Data Model 2.0, Open Badges
