@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1
+
+- Add a deterministic RDF dataset to expanded JSON-LD conversion for Rust callers.
+  IRI and blank-node `rdf:type` objects become `@type`; literal objects remain
+  properties. No persisted state changes.
+
 ## 0.6.0
 
 - The module moved to ikigai-core 0.5.7, which enables clean reuse by default.

@@ -1,6 +1,6 @@
 [package]
 name = "ikigai-jsonld"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Brian Sletten <brian.sletten@gmail.com>"]
@@ -21,6 +21,9 @@ json-ld = { version = "0.21", default-features = false }
 contextual = "0.1.6"
 futures = "0.3"
 async-trait = "0.1"
+oxrdf = "0.3"
+# 1.0.129: Value::sort_all_objects, which from_rdf calls.
+serde_json = "1.0.129"
 
 # The `module` feature turns this library into a standalone lazy-loadable WASM module via
 # `ikigai_module::wasm_module!` — a host can fetch `ikigai_jsonld.wasm` and resolve
@@ -65,7 +68,14 @@ module = [
 ]
 
 [dev-dependencies]
-serde_json = "1"
+# CI tests the same output with insertion-ordered JSON maps.
+serde_json = { version = "1.0.129", features = ["preserve_order"] }
 sha2 = "0.10"
 futures = "0.3"
 ikigai-conformance = "0.16.0"
+oxjsonld = "0.2.6"
+oxrdfio = { version = "0.2", features = ["rdf-12"] }
+# Exercise directional literals even when oxrdf/rdf-12 is enabled by a host crate.
+[dev-dependencies.oxrdf]
+version = "0.3"
+features = ["rdf-12"]
