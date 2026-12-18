@@ -1,7 +1,10 @@
 //! JSON-LD 1.1 RDF serialization with the default RDF options.
 //!
 //! The node map and list conversion follow sections 8.4 and 8.5 of the JSON-LD 1.1 API.
-//! Values live in an arena so a list conversion updates references even inside another list.
+//! The json-ld 0.21 serializer uses linked-data visitors, rather than the dataset-wide
+//! node map and reference counting needed for section 8.4 list folding. It retains
+//! literal-valued rdf:type properties. Values live in an arena so a list conversion
+//! updates references even inside another list.
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -25,12 +28,15 @@ pub enum FromRdfError {
     NestingLimit,
     /// RDF 1.2 quoted triples are outside the JSON-LD 1.1 RDF data model.
     UnsupportedTerm,
+    /// An RDF 1.2 directional language string has no representation with rdfDirection null.
+    UnsupportedDirectionalLiteral(String),
 }
 
 impl fmt::Display for FromRdfError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidJson(e) => write!(f, "The dataset contains an invalid rdf:JSON literal: {e}. Supply valid JSON."),
+            Self::UnsupportedDirectionalLiteral(lit) => write!(f, "The dataset contains the unsupported directional literal {lit}. Supply an RDF 1.1 language string without a direction."),
             Self::UnsupportedTerm => write!(f, "The dataset contains an RDF 1.2 quoted triple. Supply an RDF 1.1 dataset."),
             Self::NestingLimit => write!(f, "The dataset produces JSON nested deeper than {} (MAX_JSON_NESTING). Flatten the data.", crate::MAX_JSON_NESTING),
         }
@@ -42,6 +48,7 @@ impl std::error::Error for FromRdfError {}
 struct Node {
     types: BTreeSet<String>,
     properties: BTreeMap<String, Vec<usize>>,
+    seen: BTreeMap<String, BTreeSet<String>>,
 }
 impl Node {
     fn is_empty(&self) -> bool {
@@ -80,6 +87,7 @@ fn object_id(term: TermRef<'_>) -> Option<String> {
         TermRef::NamedNode(n) => Some(n.as_str().to_owned()),
         TermRef::BlankNode(b) => Some(format!("_:{}", b.as_str())),
         TermRef::Literal(_) => None,
+        // TermRef::Triple exists only when oxrdf/rdf-12 is enabled.
         #[allow(unreachable_patterns)]
         _ => None,
     }
@@ -91,7 +99,8 @@ fn is_blank(id: &str) -> bool {
 /// Convert an RDF dataset to expanded JSON-LD, using `useRdfType = false`,
 /// `useNativeTypes = false`, and no RDF direction conversion.
 ///
-/// The returned UTF-8 JSON is sorted and byte-stable for the same dataset, including blank
+/// JSON object keys are sorted lexicographically, including inside rdf:JSON values.
+/// The returned UTF-8 JSON is byte-stable for the same dataset, including blank
 /// node identifiers. Named graphs and RDF lists are represented according to JSON-LD 1.1.
 /// The JSON nesting limit is [`crate::MAX_JSON_NESTING`]; flatten deeper data before calling.
 pub fn from_rdf(dataset: &Dataset) -> Result<String, FromRdfError> {
@@ -144,12 +153,20 @@ pub fn from_rdf(dataset: &Dataset) -> Result<String, FromRdfError> {
                 Item::Ref(object_id(quad.object).unwrap())
             }
             TermRef::Literal(lit) => {
+                // The datatype is available even when another crate enables oxrdf/rdf-12.
+                if lit.language().is_some()
+                    && lit.datatype().as_str()
+                        == "http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString"
+                {
+                    return Err(FromRdfError::UnsupportedDirectionalLiteral(lit.to_string()));
+                }
                 let mut v = Map::new();
                 if lit.datatype().as_str() == JSON {
                     crate::check_json_nesting(lit.value().as_bytes(), "dataset")
                         .map_err(|_| FromRdfError::NestingLimit)?;
-                    let value: Value =
+                    let mut value: Value =
                         serde_json::from_str(lit.value()).map_err(FromRdfError::InvalidJson)?;
+                    value.sort_all_objects();
                     v.insert("@type".into(), Value::String("@json".into()));
                     v.insert("@value".into(), value);
                 } else {
@@ -165,18 +182,28 @@ pub fn from_rdf(dataset: &Dataset) -> Result<String, FromRdfError> {
                 }
                 Item::Literal(Value::Object(v))
             }
+            // TermRef::Triple exists only when oxrdf/rdf-12 is enabled.
             #[allow(unreachable_patterns)]
             _ => return Err(FromRdfError::UnsupportedTerm),
         };
-        let properties = nodes
-            .get_mut(&subject)
-            .unwrap()
-            .properties
-            .entry(predicate.clone())
-            .or_default();
-        if properties.iter().any(|i| arena[*i] == item) {
+        // Canonical JSON makes equivalent rdf:JSON lexical forms share one key.
+        let key = match &item {
+            Item::Ref(id) => format!("R{id}"),
+            Item::Literal(value) => {
+                let mut value = value.clone();
+                value.sort_all_objects();
+                format!(
+                    "L{}",
+                    serde_json::to_string(&value).expect("JSON values serialize")
+                )
+            }
+            Item::List(_) => unreachable!("lists are folded after quad processing"),
+        };
+        let node = nodes.get_mut(&subject).unwrap();
+        if !node.seen.entry(predicate.clone()).or_default().insert(key) {
             continue;
         }
+        let properties = node.properties.entry(predicate.clone()).or_default();
         let value = arena.len();
         arena.push(item);
         properties.push(value);
@@ -250,6 +277,8 @@ pub fn from_rdf(dataset: &Dataset) -> Result<String, FromRdfError> {
         }
         result.push(Value::Object(value));
     }
+    let mut result = Value::Array(result);
+    result.sort_all_objects();
     let output = serde_json::to_string_pretty(&result).expect("JSON values always serialize");
     crate::check_json_nesting(output.as_bytes(), "dataset")
         .map_err(|_| FromRdfError::NestingLimit)?;

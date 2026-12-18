@@ -67,8 +67,14 @@ module = [
 ]
 
 [dev-dependencies]
+# CI tests the same output with insertion-ordered JSON maps.
+serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
 futures = "0.3"
 ikigai-conformance = "0.16.0"
 oxjsonld = "0.2.6"
-oxrdfio = "0.2"
+oxrdfio = { version = "0.2", features = ["rdf-12"] }
+# Exercise directional literals even when oxrdf/rdf-12 is enabled by a host crate.
+[dev-dependencies.oxrdf]
+version = "0.3"
+features = ["rdf-12"]

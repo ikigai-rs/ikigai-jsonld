@@ -54,6 +54,8 @@ fn w3c_from_rdf_default_options() {
             &std::fs::read(root.join(test["expect"].as_str().unwrap())).unwrap(),
         )
         .unwrap();
+        actual.sort_all_objects();
+        expected.sort_all_objects();
         normalize(&mut actual, false);
         normalize(&mut expected, false);
         assert_eq!(actual, expected, "{name}");
@@ -154,4 +156,40 @@ fn nesting_bound_rejects_deep_json_literals_and_nested_lists() {
         from_rdf(&dataset(&turtle, RdfFormat::Turtle)),
         Err(ikigai_jsonld::FromRdfError::NestingLimit)
     ));
+}
+
+#[test]
+fn fixed_key_order_across_serde_features() {
+    let data = dataset("<urn:s> <urn:p> \"hello\"@en .\n<urn:s> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:T> .", RdfFormat::NQuads);
+    assert_eq!(from_rdf(&data).unwrap(), "[\n  {\n    \"@id\": \"urn:s\",\n    \"@type\": [\n      \"urn:T\"\n    ],\n    \"urn:p\": [\n      {\n        \"@language\": \"en\",\n        \"@value\": \"hello\"\n      }\n    ]\n  }\n]");
+}
+
+#[test]
+fn equivalent_json_literals_are_deduplicated() {
+    let data = dataset(
+        r#"<urn:s> <urn:p> "{\"b\":2,\"a\":1}"^^<http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON> .
+<urn:s> <urn:p> "{ \"a\": 1, \"b\": 2 }"^^<http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON> ."#,
+        RdfFormat::NQuads,
+    );
+    let output: Value = serde_json::from_str(&from_rdf(&data).unwrap()).unwrap();
+    assert_eq!(output[0]["urn:p"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn directional_language_literals_are_refused() {
+    use oxrdf::{BaseDirection, Literal, NamedNode, Quad};
+    for direction in [BaseDirection::Ltr, BaseDirection::Rtl] {
+        let literal =
+            Literal::new_directional_language_tagged_literal("a", "en", direction).unwrap();
+        let mut data = Dataset::new();
+        data.insert(&Quad::new(
+            NamedNode::new("urn:s").unwrap(),
+            NamedNode::new("urn:p").unwrap(),
+            literal.clone(),
+            oxrdf::GraphName::DefaultGraph,
+        ));
+        let error = from_rdf(&data).unwrap_err().to_string();
+        assert!(error.contains(&literal.to_string()), "{error}");
+        assert!(error.contains("directional literal"), "{error}");
+    }
 }
