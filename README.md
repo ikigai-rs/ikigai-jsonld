@@ -44,6 +44,18 @@ node order included (`tests/determinism.rs`).
 Framing is not in the underlying crate; the "shape a graph by root" need is
 served by SPARQL `CONSTRUCT` (`ikigai-linkeddata`).
 
+### RDF datasets for Rust callers
+
+`ikigai_jsonld::from_rdf(&dataset)` accepts an `oxrdf::Dataset` and returns
+expanded JSON-LD as a deterministic UTF-8 string. It uses the JSON-LD 1.1
+defaults `useRdfType = false`, `useNativeTypes = false`, and no RDF direction
+conversion. IRI and blank-node `rdf:type` objects become `@type`; literal objects
+remain properties. Named graphs, RDF lists, and RDF JSON literals are supported.
+Blank-node identifiers are preserved; this does not canonicalize isomorphic RDF
+datasets. The function rejects invalid RDF JSON literals and output exceeding
+`MAX_JSON_NESTING`; flatten data that exceeds the bound. This is a Rust API,
+not an `urn:jsonld:*` endpoint.
+
 ### Pinned credential contexts for Rust callers
 
 Pass `&ikigai_jsonld::PinnedContextLoader` to the `json_ld::JsonLdProcessor`

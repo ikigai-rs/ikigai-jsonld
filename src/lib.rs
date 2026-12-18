@@ -48,7 +48,9 @@
 
 mod context_depth;
 mod depth;
+mod from_rdf;
 pub use context_depth::MAX_CONTEXT_DEPENDENCY_DEPTH;
+pub use from_rdf::{from_rdf, FromRdfError};
 mod pinned;
 mod prune;
 pub use depth::{check_json_nesting, JSON_LD_STACK, MAX_JSON_NESTING};
