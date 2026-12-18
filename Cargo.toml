@@ -22,7 +22,8 @@ contextual = "0.1.6"
 futures = "0.3"
 async-trait = "0.1"
 oxrdf = "0.3"
-serde_json = "1"
+# 1.0.129: Value::sort_all_objects, which from_rdf calls.
+serde_json = "1.0.129"
 
 # The `module` feature turns this library into a standalone lazy-loadable WASM module via
 # `ikigai_module::wasm_module!` — a host can fetch `ikigai_jsonld.wasm` and resolve
@@ -68,7 +69,7 @@ module = [
 
 [dev-dependencies]
 # CI tests the same output with insertion-ordered JSON maps.
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { version = "1.0.129", features = ["preserve_order"] }
 sha2 = "0.10"
 futures = "0.3"
 ikigai-conformance = "0.16.0"
