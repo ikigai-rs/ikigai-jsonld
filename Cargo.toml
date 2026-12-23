@@ -74,6 +74,12 @@ module = [
     "dep:console_error_panic_hook",
 ]
 
+# oxrdf needs a source of random numbers, and in a browser build getrandom must be told to use
+# JavaScript's. The json-ld tree happens to do that; without the `processor` feature nothing else
+# does, and the build fails. Not used directly. (Not WASI, which has its own source.)
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
 [dev-dependencies]
 # CI tests the same output with insertion-ordered JSON maps.
 serde_json = { version = "1.0.129", features = ["preserve_order"] }
