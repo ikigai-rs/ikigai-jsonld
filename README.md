@@ -48,11 +48,12 @@ served by SPARQL `CONSTRUCT` (`ikigai-linkeddata`).
 
 `ikigai_jsonld::from_rdf(&dataset)` accepts an `oxrdf::Dataset` and returns
 expanded JSON-LD as a deterministic UTF-8 string. It uses the JSON-LD 1.1
-defaults `useRdfType = false`, `useNativeTypes = false`, and no RDF direction
-conversion. IRI and blank-node `rdf:type` objects become `@type`; literal objects
-remain properties. Named graphs, RDF lists, and RDF JSON literals are supported.
+defaults `useRdfType = false` and `useNativeTypes = false`. A directional language
+string becomes a value object with `@language` and `@direction`. IRI and blank-node
+`rdf:type` objects become `@type`; literal objects remain properties. Named graphs,
+RDF lists, and RDF JSON literals are supported.
 Blank-node identifiers are preserved; this does not canonicalize isomorphic RDF
-datasets. The function rejects invalid RDF JSON literals and output exceeding
+datasets. The function rejects quoted triples, invalid RDF JSON literals, and output exceeding
 `MAX_JSON_NESTING`; flatten data that exceeds the bound. This is a Rust API,
 not an `urn:jsonld:*` endpoint.
 
