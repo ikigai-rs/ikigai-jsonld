@@ -1,4 +1,6 @@
 //! Synthetic boundary cases for the correctness audit, through public kernel requests.
+
+#![cfg(feature = "processor")]
 use futures::executor::block_on;
 use ikigai_core::{ArgRef, Capability, Error, Iri, Kernel, Request, Verb};
 use json_ld::syntax::{Parse, UnorderedPartialEq, Value};

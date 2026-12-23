@@ -101,6 +101,8 @@ fn is_blank(id: &str) -> bool {
 /// `useNativeTypes = false`. RDF 1.2 directional language strings retain their direction.
 ///
 /// JSON object keys are sorted lexicographically, including inside rdf:JSON values.
+/// The JSON is compact, with no indentation: a dataset serves as a body, and indenting it about
+/// doubles its size.
 /// The returned UTF-8 JSON is byte-stable for the same dataset, including blank
 /// node identifiers. Named graphs and RDF lists are represented according to JSON-LD 1.1.
 /// The JSON nesting limit is [`crate::MAX_JSON_NESTING`]; flatten deeper data before calling.
@@ -294,7 +296,7 @@ pub fn from_rdf(dataset: &Dataset) -> Result<String, FromRdfError> {
     }
     let mut result = Value::Array(result);
     result.sort_all_objects();
-    let output = serde_json::to_string_pretty(&result).expect("JSON values always serialize");
+    let output = serde_json::to_string(&result).expect("JSON values always serialize");
     crate::check_json_nesting(output.as_bytes(), "dataset")
         .map_err(|_| FromRdfError::NestingLimit)?;
     Ok(output)

@@ -33,6 +33,8 @@
 //! `src/depth.rs` are this file's output. Through the kernel doors, before the bound, a build
 //! aborted at most a level or two sooner than the raw calls (the kernel's frames).
 
+#![cfg(feature = "processor")]
+
 use futures::executor::block_on;
 use futures::future::FutureExt;
 use ikigai_core::{ArgRef, Capability, Iri, Kernel, Request, Verb};

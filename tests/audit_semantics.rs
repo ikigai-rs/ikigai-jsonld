@@ -1,5 +1,7 @@
 //! Semantic and loader probes from the unled JSON-LD audit. These are finite fixtures,
 //! not a claim of complete JSON-LD 1.1 or host transreptor conformance.
+
+#![cfg(feature = "processor")]
 use futures::executor::block_on;
 use ikigai_core::{
     ArgRef, Capability, Exact, FnEndpoint, Invocation, Iri, Kernel, ReprType, Representation,

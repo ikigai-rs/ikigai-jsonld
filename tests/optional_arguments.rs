@@ -1,3 +1,5 @@
+#![cfg(feature = "processor")]
+
 use std::sync::Arc;
 
 use futures::executor::block_on;

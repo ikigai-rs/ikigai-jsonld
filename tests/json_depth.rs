@@ -11,6 +11,8 @@
 //! its environment) on a 2 MiB thread, the size of a tokio worker's, so an abort kills the
 //! child and reads here as a failure with the signal named.
 
+#![cfg(feature = "processor")]
+
 use futures::executor::block_on;
 use ikigai_core::{
     ArgRef, Capability, EndpointSpace, Exact, Fallback, FnEndpoint, Invocation, Iri, Kernel,

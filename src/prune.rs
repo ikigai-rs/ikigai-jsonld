@@ -43,7 +43,7 @@
 //! where its scope does not reach compacts to a full IRI) or over-drops. An egress context is
 //! written for the purpose, and needs none.
 
-use crate::{parse_context, parse_doc};
+use crate::operators::{parse_context, parse_doc};
 use futures::future::FutureExt;
 use ikigai_core::{Error, ReprType, Representation, Result};
 use json_ld::context_processing::{Options, Process};
@@ -384,5 +384,5 @@ pub(crate) fn prune_doc(
         .now_or_never()
         .ok_or_else(|| Error::Endpoint("JSON-LD compact did not complete synchronously".into()))?
         .map_err(|e| Error::Endpoint(format!("JSON-LD compact failed: {e}")))?;
-    Ok(crate::repr(compacted.pretty_print().to_string()))
+    Ok(crate::operators::repr(compacted.pretty_print().to_string()))
 }

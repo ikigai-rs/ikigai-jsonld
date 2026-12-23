@@ -1,5 +1,7 @@
 //! Context dependency depth is independent of JSON nesting. Run every dangerous probe in a
 //! child process, so a regression aborts only that child, as in tests/json_depth.rs.
+
+#![cfg(feature = "processor")]
 use futures::executor::block_on;
 use ikigai_core::{
     ArgRef, Capability, Exact, FnEndpoint, Invocation, Iri, Kernel, ReprType, Representation,

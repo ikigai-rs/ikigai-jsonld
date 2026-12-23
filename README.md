@@ -57,6 +57,15 @@ datasets. The function rejects quoted triples, invalid RDF JSON literals, and ou
 `MAX_JSON_NESTING`; flatten data that exceeds the bound. This is a Rust API,
 not an `urn:jsonld:*` endpoint.
 
+The JSON is compact, with no indentation. A crate that needs only this conversion takes it without
+the `json-ld` tree:
+
+```toml
+ikigai-jsonld = { version = "0.6.3", default-features = false }
+```
+
+That leaves out the `processor` feature: the operators, `space` and `PinnedContextLoader`.
+
 ### Pinned credential contexts for Rust callers
 
 Pass `&ikigai_jsonld::PinnedContextLoader` to the `json_ld::JsonLdProcessor`
