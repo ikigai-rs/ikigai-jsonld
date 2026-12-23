@@ -1,6 +1,6 @@
 [package]
 name = "ikigai-jsonld"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Brian Sletten <brian.sletten@gmail.com>"]
@@ -73,7 +73,7 @@ serde_json = { version = "1.0.129", features = ["preserve_order"] }
 sha2 = "0.10"
 futures = "0.3"
 ikigai-conformance = "0.16.0"
-oxjsonld = "0.2.6"
+oxjsonld = { version = "0.2.6", features = ["rdf-12"] }
 oxrdfio = { version = "0.2", features = ["rdf-12"] }
 # Exercise directional literals even when oxrdf/rdf-12 is enabled by a host crate.
 [dev-dependencies.oxrdf]

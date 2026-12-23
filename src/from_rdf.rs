@@ -28,7 +28,8 @@ pub enum FromRdfError {
     NestingLimit,
     /// RDF 1.2 quoted triples are outside the JSON-LD 1.1 RDF data model.
     UnsupportedTerm,
-    /// An RDF 1.2 directional language string has no representation with rdfDirection null.
+    /// A directional language string could not be read from oxrdf’s literal formatting.
+    /// This is retained as a fallback if that formatting changes.
     UnsupportedDirectionalLiteral(String),
 }
 
@@ -97,7 +98,7 @@ fn is_blank(id: &str) -> bool {
 }
 
 /// Convert an RDF dataset to expanded JSON-LD, using `useRdfType = false`,
-/// `useNativeTypes = false`, and no RDF direction conversion.
+/// `useNativeTypes = false`. RDF 1.2 directional language strings retain their direction.
 ///
 /// JSON object keys are sorted lexicographically, including inside rdf:JSON values.
 /// The returned UTF-8 JSON is byte-stable for the same dataset, including blank
@@ -153,13 +154,24 @@ pub fn from_rdf(dataset: &Dataset) -> Result<String, FromRdfError> {
                 Item::Ref(object_id(quad.object).unwrap())
             }
             TermRef::Literal(lit) => {
-                // The datatype is available even when another crate enables oxrdf/rdf-12.
-                if lit.language().is_some()
-                    && lit.datatype().as_str()
+                // `direction()` is feature-gated, even when a downstream crate enables it.
+                // oxrdf formats directional literals as a quoted value followed by
+                // `@language--direction`. Verify the whole suffix before reading it.
+                let direction = if let Some(lang) = lit.language().filter(|_| {
+                    lit.datatype().as_str()
                         == "http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString"
-                {
-                    return Err(FromRdfError::UnsupportedDirectionalLiteral(lit.to_string()));
-                }
+                }) {
+                    let formatted = lit.to_string();
+                    if formatted.ends_with(&format!("@{lang}--ltr")) {
+                        Some("ltr")
+                    } else if formatted.ends_with(&format!("@{lang}--rtl")) {
+                        Some("rtl")
+                    } else {
+                        return Err(FromRdfError::UnsupportedDirectionalLiteral(formatted));
+                    }
+                } else {
+                    None
+                };
                 let mut v = Map::new();
                 if lit.datatype().as_str() == JSON {
                     crate::check_json_nesting(lit.value().as_bytes(), "dataset")
@@ -173,6 +185,9 @@ pub fn from_rdf(dataset: &Dataset) -> Result<String, FromRdfError> {
                     v.insert("@value".into(), Value::String(lit.value().to_owned()));
                     if let Some(lang) = lit.language() {
                         v.insert("@language".into(), Value::String(lang.to_owned()));
+                        if let Some(direction) = direction {
+                            v.insert("@direction".into(), Value::String(direction.to_owned()));
+                        }
                     } else if lit.datatype().as_str() != STRING {
                         v.insert(
                             "@type".into(),
