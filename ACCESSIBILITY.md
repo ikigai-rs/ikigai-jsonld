@@ -16,12 +16,12 @@ HTML, SVG or terminal output of its own. It is not a conformance claim. Adapted 
 ## What it emits that people read
 
 - **JSON documents**: the answers of `urn:jsonld:expand`, `flatten`, `compact` and `prune`
-  (`src/lib.rs`, `src/prune.rs`), pretty-printed with one member per indented line, and
+  (`src/operators.rs`, `src/prune.rs`), pretty-printed with one member per indented line, and
   `prune`'s `face=report`, a JSON summary of what was removed (`dropped`, `properties`,
   `reverseProperties`, `types`, `datatypes`, `emptyNodes`). They are data for programs that
-  people also read.
+  people also read. `from_rdf`'s document, for Rust callers, is compact, on one line.
 - **Error and refusal messages**: the sentences in `Error::Endpoint(format!(…))`,
-  `Error::InvalidArgument` and `Error::Unavailable` in `src/lib.rs`, `src/prune.rs` and
+  `Error::InvalidArgument` and `Error::Unavailable` in `src/operators.rs`, `src/prune.rs` and
   `src/depth.rs`, which a host shows to whoever made the request.
 
 Not this repository's: the page, error page or terminal a host puts any of this in.
@@ -57,7 +57,7 @@ people can understand every error or read the resulting JSON comfortably.
 | Unsafe-context and unknown-face refusals | Pass | `tests/prune.rs`: `a_context_with_vocab_is_refused` and `a_scoped_context_is_refused` check that the refusal names `context` and mentions `@vocab` or scoped contexts; `an_unknown_face_is_refused` checks the argument name `face`, not the recovery wording. Run with the command and tool versions above. |
 | JSON nesting-depth refusals | Pass | `tests/json_depth.rs`: `deep_documents_are_refused_at_every_door_and_abort_nothing` and `a_deep_context_is_refused_naming_context_inline_and_by_reference` check the argument name and `deeper than 64 (MAX_JSON_NESTING)`, including inline and referenced contexts. Run with the command and tool versions above; no human readability check. |
 | Context dependency-depth refusals | Pass | `tests/context_depth.rs`: `long_flat_chains_are_refused_at_every_door_without_aborting` checks the argument name and `deeper than 64 (MAX_CONTEXT_DEPENDENCY_DEPTH)`, including inline and referenced target contexts. Run with the command and tool versions above; does not check the recovery instruction's usability. |
-| Every error names the argument and explains recovery | Fail | Source review on 2026-11-13 at the main commit above: `parse_doc` and `expand_doc` in `src/lib.rs` emit `JSON-LD parse error: …`, `JSON-LD expand failed: …` and synchronization errors without an argument name or recovery instruction. This confirms the known limitation below; it is not a complete error audit. |
+| Every error names the argument and explains recovery | Fail | Source review on 2026-11-13 at the main commit above: `parse_doc` and `expand_doc` (now in `src/operators.rs`) emit `JSON-LD parse error: …`, `JSON-LD expand failed: …` and synchronization errors without an argument name or recovery instruction. This confirms the known limitation below; it is not a complete error audit. |
 | JSON formatting and absence of color in a host's presentation | Blocked | Source uses pretty-printing and plain error text, but no host rendering session was available for this review. Tests above do not establish visual readability or that a host preserves meaning without color. |
 | Rendered documentation accessibility | Blocked | Documentation is Markdown read on GitHub or in an editor; no rendered documentation evaluation was run for this update. |
 | Browser presentation, zoom, reflow and contrast | Blocked | This crate emits no page; no consuming host page and browser evaluation session were available. These properties depend on the host. |

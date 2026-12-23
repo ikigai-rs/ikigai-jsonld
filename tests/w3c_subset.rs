@@ -1,4 +1,6 @@
 //! Offline W3C fixtures through the public endpoints and the underlying library.
+
+#![cfg(feature = "processor")]
 use contextual::WithContext;
 use futures::{executor::block_on, FutureExt};
 use ikigai_core::{ArgRef, Capability, Iri, Kernel, Request, Verb};

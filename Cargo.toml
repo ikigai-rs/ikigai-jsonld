@@ -1,6 +1,6 @@
 [package]
 name = "ikigai-jsonld"
-version = "0.6.2"
+version = "0.6.3"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Brian Sletten <brian.sletten@gmail.com>"]
@@ -17,10 +17,11 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # Core 0.5 cascade: 0.5.7 enables clean reuse by default.
 ikigai-core = "0.5.7"
-json-ld = { version = "0.21", default-features = false }
-contextual = "0.1.6"
-futures = "0.3"
-async-trait = "0.1"
+# The next four are the `processor` feature's: `from_rdf` uses none of them (ledger #5138).
+json-ld = { version = "0.21", default-features = false, optional = true }
+contextual = { version = "0.1.6", optional = true }
+futures = { version = "0.3", optional = true }
+async-trait = { version = "0.1", optional = true }
 oxrdf = "0.3"
 # 1.0.129: Value::sort_all_objects, which from_rdf calls.
 serde_json = "1.0.129"
@@ -58,8 +59,14 @@ version = "0.1"
 optional = true
 
 [features]
+default = ["processor"]
+# The `urn:jsonld:*` operators and `PinnedContextLoader`, on the json-ld crate and its tree of
+# about 80 crates. Without it the crate is `from_rdf` and `check_json_nesting` (ledger #5138).
+# CI builds and tests both, and refuses json-ld in the tree without it.
+processor = ["dep:json-ld", "dep:contextual", "dep:futures", "dep:async-trait"]
 # cargo build --release --lib --features module --target wasm32-unknown-unknown
 module = [
+    "processor",
     "dep:ikigai-module",
     "dep:wasm-bindgen",
     "dep:wasm-bindgen-futures",

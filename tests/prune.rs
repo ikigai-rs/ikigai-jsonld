@@ -6,6 +6,8 @@
 //! ([`compaction_alone_filters_nothing`]): that is the defect prune exists for, so the
 //! comparison stays in the suite.
 
+#![cfg(feature = "processor")]
+
 use futures::executor::block_on;
 use ikigai_core::{
     ArgRef, Capability, Error, Exact, FnEndpoint, Invocation, Iri, Kernel, ReprType,

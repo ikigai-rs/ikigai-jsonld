@@ -1,3 +1,5 @@
+#![cfg(feature = "processor")]
+
 use contextual::WithContext;
 use futures::FutureExt;
 use ikigai_jsonld::PinnedContextLoader;

@@ -141,6 +141,7 @@ pub fn check_json_nesting(bytes: &[u8], arg: &str) -> Result<()> {
 /// that cannot be spawned is a transient [`Error::Unavailable`], never a fallback to running
 /// inline, which is the overflow this exists to prevent. On wasm there are no threads, and
 /// `work` runs inline.
+#[cfg(feature = "processor")]
 pub(crate) fn on_json_ld_stack<T, F>(work: F) -> Result<T>
 where
     T: Send,
@@ -199,6 +200,7 @@ mod tests {
         assert!(check_json_nesting(text.as_bytes(), "content").is_err());
     }
 
+    #[cfg(feature = "processor")]
     #[test]
     fn the_work_runs_on_the_sized_thread_and_a_panic_comes_back() {
         let name = on_json_ld_stack(|| Ok(std::thread::current().name().map(str::to_string)));

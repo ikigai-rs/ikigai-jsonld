@@ -52,6 +52,8 @@
 //! but no argument declares `reads_body`: these endpoints read inline arguments,
 //! so no body-input content store is needed.
 
+#![cfg(feature = "processor")]
+
 use ikigai_conformance::{Check, Fixture, Report, Suite};
 use ikigai_core::{
     ArgRef, Capability, Description, EndpointSpace, Error, Exact, FnEndpoint, Invocation, Iri,

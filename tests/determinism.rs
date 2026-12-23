@@ -11,6 +11,8 @@
 //! give the same bytes every time, over documents built to have many nodes to order: blank
 //! nodes at several depths, named nodes beside them, a named graph, and a reverse property.
 
+#![cfg(feature = "processor")]
+
 use ikigai_core::{ArgRef, Capability, Expiry, Iri, Kernel, Request, Verb};
 use std::collections::BTreeSet;
 use std::sync::Arc;

@@ -11,3 +11,6 @@ jobs:
     with:
       wasm-lib: true
       wasm-features: module
+      # `from_rdf` alone, for a crate that only writes JSON-LD (ledger #5138).
+      no-default-features: true
+      no-default-features-forbid: json-ld json-ld-* contextual rdf-types

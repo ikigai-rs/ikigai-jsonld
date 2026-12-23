@@ -62,6 +62,7 @@ fn w3c_from_rdf_default_options() {
     }
 }
 
+#[cfg(feature = "processor")] // compacts the result
 #[test]
 fn rdf_type_objects_and_compaction() {
     use ikigai_core::{ArgRef, Capability, Iri, Kernel, Request, Verb};
@@ -161,7 +162,10 @@ fn nesting_bound_rejects_deep_json_literals_and_nested_lists() {
 #[test]
 fn fixed_key_order_across_serde_features() {
     let data = dataset("<urn:s> <urn:p> \"hello\"@en .\n<urn:s> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:T> .", RdfFormat::NQuads);
-    assert_eq!(from_rdf(&data).unwrap(), "[\n  {\n    \"@id\": \"urn:s\",\n    \"@type\": [\n      \"urn:T\"\n    ],\n    \"urn:p\": [\n      {\n        \"@language\": \"en\",\n        \"@value\": \"hello\"\n      }\n    ]\n  }\n]");
+    assert_eq!(
+        from_rdf(&data).unwrap(),
+        r#"[{"@id":"urn:s","@type":["urn:T"],"urn:p":[{"@language":"en","@value":"hello"}]}]"#
+    );
 }
 
 #[test]
@@ -190,6 +194,7 @@ fn directional_language_literals_are_preserved() {
     }
 }
 
+#[cfg(feature = "processor")] // compacts the result
 #[test]
 fn directional_round_trip_and_compaction() {
     use ikigai_core::{ArgRef, Capability, Iri, Kernel, Request, Verb};
