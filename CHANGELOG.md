@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2
+
+- Convert RDF 1.2 directional language strings to JSON-LD value objects with
+  `@direction`; datasets containing them were previously refused. No persisted
+  state changes and nothing to migrate.
+
 ## 0.6.1
 
 - Add a deterministic RDF dataset to expanded JSON-LD conversion for Rust callers.

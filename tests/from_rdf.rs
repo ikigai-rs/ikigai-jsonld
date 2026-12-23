@@ -176,20 +176,78 @@ fn equivalent_json_literals_are_deduplicated() {
 }
 
 #[test]
-fn directional_language_literals_are_refused() {
-    use oxrdf::{BaseDirection, Literal, NamedNode, Quad};
-    for direction in [BaseDirection::Ltr, BaseDirection::Rtl] {
-        let literal =
-            Literal::new_directional_language_tagged_literal("a", "en", direction).unwrap();
-        let mut data = Dataset::new();
-        data.insert(&Quad::new(
-            NamedNode::new("urn:s").unwrap(),
-            NamedNode::new("urn:p").unwrap(),
-            literal.clone(),
-            oxrdf::GraphName::DefaultGraph,
-        ));
-        let error = from_rdf(&data).unwrap_err().to_string();
-        assert!(error.contains(&literal.to_string()), "{error}");
-        assert!(error.contains("directional literal"), "{error}");
+fn directional_language_literals_are_preserved() {
+    let data = dataset("<urn:s> <urn:p> \"مرحبا\"@ar--rtl .\n<urn:s> <urn:p> \"مرحبا\"@ar--ltr .\n<urn:s> <urn:p> \"مرحبا\"@ar .", RdfFormat::NQuads);
+    let output: Value = serde_json::from_str(&from_rdf(&data).unwrap()).unwrap();
+    let values = output[0]["urn:p"].as_array().unwrap();
+    assert_eq!(values.len(), 3);
+    for expected in [
+        serde_json::json!({"@value":"مرحبا", "@language":"ar"}),
+        serde_json::json!({"@value":"مرحبا", "@language":"ar", "@direction":"ltr"}),
+        serde_json::json!({"@value":"مرحبا", "@language":"ar", "@direction":"rtl"}),
+    ] {
+        assert!(values.contains(&expected), "{values:?}");
     }
+}
+
+#[test]
+fn directional_round_trip_and_compaction() {
+    use ikigai_core::{ArgRef, Capability, Iri, Kernel, Request, Verb};
+    use std::sync::Arc;
+    let data = dataset(
+        "<urn:s> <urn:p> \"مرحبا\"@ar--rtl .\n<urn:s> <urn:p> \"hello\"@en--ltr .",
+        RdfFormat::NQuads,
+    );
+    let expanded = from_rdf(&data).unwrap();
+    let round_trip: Dataset = oxjsonld::JsonLdParser::new()
+        .for_slice(expanded.as_bytes())
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(round_trip, data);
+    let kernel = Kernel::new(Arc::new(ikigai_jsonld::space()));
+    for context in [
+        r#"{"@context":{"p":"urn:p"}}"#,
+        r#"{"@context":{"p":{"@id":"urn:p","@language":"ar","@direction":"rtl"}}}"#,
+    ] {
+        let request = Request::new(Verb::Source, Iri::parse("urn:jsonld:compact").unwrap())
+            .with_arg("content", ArgRef::Inline(expanded.as_bytes().to_vec()))
+            .with_arg("context", ArgRef::Inline(context.as_bytes().to_vec()));
+        let result =
+            futures::executor::block_on(kernel.issue(request, &Capability::root())).unwrap();
+        let parsed: Dataset = oxjsonld::JsonLdParser::new()
+            .for_slice(&result.bytes)
+            .map(Result::unwrap)
+            .collect();
+        assert_eq!(parsed, data, "{}", String::from_utf8_lossy(&result.bytes));
+    }
+}
+
+#[test]
+fn nested_list_limit_and_error_sentence() {
+    let make = |n: usize| {
+        format!(
+            "@prefix ex: <urn:> . ex:s ex:p {}ex:v {}.",
+            "( ".repeat(n),
+            ") ".repeat(n)
+        )
+    };
+    let within = from_rdf(&dataset(&make(30), RdfFormat::Turtle)).unwrap();
+    assert!(ikigai_jsonld::check_json_nesting(within.as_bytes(), "dataset").is_ok());
+    let error = from_rdf(&dataset(&make(31), RdfFormat::Turtle)).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "The dataset produces JSON nested deeper than 64 (MAX_JSON_NESTING). Flatten the data."
+    );
+}
+
+#[test]
+fn quoted_triples_are_refused() {
+    let data = dataset(
+        "<urn:s> <urn:p> <<( <urn:a> <urn:b> <urn:c> )>> .",
+        RdfFormat::NQuads,
+    );
+    assert!(matches!(
+        from_rdf(&data),
+        Err(ikigai_jsonld::FromRdfError::UnsupportedTerm)
+    ));
 }
